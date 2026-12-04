@@ -1590,6 +1590,16 @@ const Cloud = (() => {
     return (data || []).map(row => typeof row === "string" ? row : row.wearvia_verified_tailor_ids || row.id).filter(Boolean);
   }
 
+  // The approved fabric shops that sent their ID and proof of address
+  async function verifiedSellerIds() {
+    const { data, error } = await publicClient().rpc("wearvia_verified_seller_ids");
+    if (error) {
+      if (/does not exist|PGRST202/i.test(error.message || "")) return [];   // seller-badge.sql not run yet
+      throw new Error(friendly(error));
+    }
+    return (data || []).map(row => typeof row === "string" ? row : row.wearvia_verified_seller_ids || row.id).filter(Boolean);
+  }
+
   // Style ideas: every approved tailor's portfolio photos, newest first
   async function styleGallery(p) {
     const { data, error } = await publicClient().rpc("wearvia_style_gallery", {
@@ -1664,6 +1674,6 @@ const Cloud = (() => {
     loadTeamLogins, addTeamLogin, removeTeamLogin,
     registerDesigner, acceptTailorTerms, setDeliveryAddress, saveDesignerProfile, saveDesignerVerification,
     payoutStatus, startPayoutOnboarding, addPortfolioItem, removePortfolioItem, setDesignerStatus, reviewSeller, resubmitSeller, addSpeciality,
-    saveCustomerNotes, searchTailors, tailorPage, verifiedTailorIds, styleGallery, ensurePrices, loadPublicLists, convertPriceList, saveHomepageSettings
+    saveCustomerNotes, searchTailors, tailorPage, verifiedTailorIds, verifiedSellerIds, styleGallery, ensurePrices, loadPublicLists, convertPriceList, saveHomepageSettings
   };
 })();

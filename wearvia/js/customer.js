@@ -304,7 +304,7 @@ function screenHome() {
                 <img src="${fabricCoverUrl(f)}" alt="" loading="lazy">
                 <b>${escapeHtml(f.name)}</b>
                 <span class="nh-price">${escapeHtml(fabricPriceText(f, screenFabricUnit()))}</span>
-                <small>${escapeHtml(seller ? seller.name : "Fabric seller")}</small>
+                <small>${escapeHtml(seller ? seller.name : "Fabric seller")} ${sellerBadge(seller)}</small>
               </button>`;
             }).join("")}
           </div>

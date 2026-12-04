@@ -3158,3 +3158,7 @@ form.show-tips .mtip-all { display: block; margin-bottom: 6px; }
 .style-idea .style-idea-cta { margin-top: auto; height: 40px; padding: 0 10px; font-size: 13.5px; justify-content: center; }
 .mrow > span:first-child { flex: 1; min-width: 0; padding-right: 10px; }
 .mrow > span:last-child { flex: none; white-space: nowrap; }
+
+/* ---- "Verified" tick for fabric sellers ---- */
+.verified-tick { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #1f6b43; color: #fff; font-size: 9.5px; font-weight: 700; vertical-align: 1px; margin-left: 2px; }
+.verified-line { color: #1f6b43; }
