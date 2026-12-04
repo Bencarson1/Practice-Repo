@@ -53,6 +53,12 @@ Each app is opened at its own address (there's no switch between them). The demo
 - **Privacy:** a tailor who doesn't show their exact address is placed about 1 km from it and shown with only their postcode district (e.g. "SE15"); their exact address, postcode and position are never sent to anyone but them and the admin.
 - **Demo:** sample tailors in London, Manchester, Lagos and Abuja, marked *(demo)*, plus one waiting for approval. They only exist in the demo — never in the real database.
 
+## Style ideas and the ID verified badge
+
+- **Style ideas** (Home → *Style ideas*, or `#/styles`): every approved tailor's portfolio photos in one feed, newest first, filtered by outfit (Agbada, Kaftan, Senator …). Anyone can browse. **Make me this** copies the photo into the customer's order as their style photo, adds a note (*"I'd like this style from … 's work"*) and starts a quote request with the tailor who made it. Tailors fill it simply by adding photos to *Business → My profile → Portfolio*.
+- **✓ ID verified**: approved tailors who sent their ID and proof of address (in *Join as a tailor*) get a green badge on search results, their page and in Style ideas, with a line on their page: *NebedaHub has checked … 's ID and proof of address*. Only the tailor's id goes out (`wearvia_verified_tailor_ids()`), never the files. A tailor approved before verification existed gets the badge once they upload both.
+- Both come from `supabase/fit-trust-gallery.sql` (with the extra measurements). Until it's run, Style ideas is empty and no badges show — nothing breaks.
+
 ## Worldwide: currencies, yards or metres, phones and dates
 
 - **Currencies.** Every tailor, fabric seller, price, fabric, order, invoice and payment has a currency (ISO code: GBP, NGN, GHS, USD, EUR, CAD, ZAR, KES …). A new tailor or seller gets their country's currency and can change it in *Business → My profile* or the seller's *Shop profile* (their prices are converted at that day's rate and tidied). Money is written the currency's own way: **£1,250**, **₦250,000**, **$1,250.00**, GH₵1,250.00, KSh 1,250.00. Everything that was in the database before is GBP, and its money never changed.
@@ -117,7 +123,7 @@ The app won't let anyone skip a step: for example, nobody can pay before the quo
 | Outfit picker & Design | Agbada, Kaftan, Senator, Bubu, Two Piece, Dress, Wedding, Suit, Aso Ebi, Custom; colour, embroidery, sleeve, neck |
 | Upload a Style | *I have a photo of the style I want*: up to 5 photos (Instagram, TikTok or Pinterest screenshots, or camera photos), the link to the post, and a note such as "same dress but longer sleeves and in green" |
 | AI Design Concept | A drawing made from the customer's choices. *Regenerate* makes a new version. Uploaded style photos show above it as *Your inspiration* |
-| Measurements | Chest, waist, shoulder, sleeve, trouser length, neck (plus hips and length), saved per year |
+| Measurements | 30 measurements, saved per year: the eight main ones (chest, waist, shoulder, sleeve, trouser length, neck, hips, length) and 22 more under *More measurements* (head, under bust, armhole, bicep, wrist, arm span for agbada, thigh, knee, inside leg, rise, full length, height …). *📏 How to measure* shows a one-line tip under each. Tailors only see the extra ones the customer filled in |
 | Fabric Marketplace | Photo grid of approved fabrics from every seller, priced per yard. Search, and filter by type, colour, price, seller and in-stock. Each fabric has a page with all its photos, description and seller. The customer only chooses the fabric — the tailor decides the yards |
 | Send to tailor | A summary of the order, what happens next, and an optional note to the tailor. Nothing to pay |
 | Chat | Text and photos with Nebeda Threads on every order, with the style photos and measurements one tap away |
@@ -233,7 +239,8 @@ wearvia/
 │   ├── auto-release.sql Run after stripe-payments.sql: releases the tailor's held 30% 7 days after delivery if the customer says nothing
 │   ├── no-leakage.sql   Run after tailors-near-me.sql: hides contact details, delivery details after the deposit, tailor terms
 │   ├── worldwide.sql    Currencies, daily exchange rates, yards or metres, inches or centimetres
-│   └── sellers.sql      Run last: seller applications, private seller details, seller orders and dispatch
+│   ├── sellers.sql      Seller applications, private seller details, seller orders and dispatch
+│   └── fit-trust-gallery.sql The extra 22 measurements, the ID verified badge and Style ideas (run before merging that update)
 ├── tailors/             Pages for Google, built by scripts/build-tailor-pages.mjs (plus seo.css / seo.js)
 ├── tailor/              One page per approved tailor (built by the same script)
 ├── manifest.webmanifest, sw.js, icons/   Installable customer app; each app's icons are in icons/
@@ -249,7 +256,8 @@ wearvia/
     ├── countries.js     The country list for the demo (the live one is in the database)
     ├── worldwide.js     Currencies and money, exchange rates, yards or metres, inches or cm, phone picker, local dates
     ├── geo.js           Location, distances, miles/km, postcode lookups (postcodes.io, OpenStreetMap)
-    ├── tailors.js       Find tailors near me, tailor pages
+    ├── tailors.js       Find tailors near me, tailor pages, the ID verified badge
+    ├── styles.js        Style ideas: every tailor's work in one feed, and Make me this
     ├── tailor-join.js   NebedaHub Business before you're a tailor: welcome page and Create your tailor profile
     ├── tailor-admin.js  Business → My profile, and Admin → Tailors and Specialities
     ├── admin.js         NebedaHub Admin: Overview and Hidden contact details

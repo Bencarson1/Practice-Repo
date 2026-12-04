@@ -12,7 +12,7 @@
 // Tailors who hide their address are only ever placed to about 1 km.
 // ============================================================
 
-const WIDE_SCREENS = ["tailors", "tailor"];
+const WIDE_SCREENS = ["tailors", "tailor", "styles"];
 const RADIUS_STEPS = [5, 10, 25, 50];                    // miles, or km — whichever the customer uses
 const TAILORS_PAGE = 20;
 
@@ -137,13 +137,47 @@ function placeText() {
   return parts.length ? ` in ${escapeHtml(parts.join(", "))}` : "";
 }
 
+// ---- "ID verified" badge ----
+// Shown on approved tailors who sent NebedaHub their ID and proof of address.
+// Live: the list comes from wearvia_verified_tailor_ids() (fit-trust-gallery.sql).
+const DEMO_VERIFIED_TAILORS = new Set(["D1", "D2", "D3", "D4", "D5", "D7", "D10"]);
+let verifiedTailors = null, verifiedTailorsLoading = false;
+
+function isVerifiedTailor(d) {
+  if (!d || (d.admin_status && d.admin_status !== "approved")) return false;
+  if (d.verified === true) return true;
+  if (!Cloud.live) return DEMO_VERIFIED_TAILORS.has(d.id);
+  if (!verifiedTailors) { loadVerifiedTailors(); return false; }
+  return verifiedTailors.has(d.id);
+}
+
+function loadVerifiedTailors() {
+  if (verifiedTailorsLoading) return;
+  verifiedTailorsLoading = true;
+  Cloud.verifiedTailorIds()
+    .then(ids => { verifiedTailors = new Set(ids); })
+    .catch(() => { verifiedTailors = new Set(); })
+    .finally(() => {
+      const screen = currentRoute().screen;
+      if (screen === "tailors") redrawTailorResults();
+      else if (screen === "tailor" || screen === "styles") renderAll();
+    });
+}
+
+function verifiedBadge(d, long) {
+  if (!isVerifiedTailor(d)) return "";
+  return long
+    ? `<span class="pill verified-pill" title="${APP_NAME} checked this tailor's ID and proof of address">✓ ID verified</span>`
+    : `<span class="pill verified-pill" title="ID verified by ${APP_NAME}">✓ Verified</span>`;
+}
+
 // "Tailor A · 2.1 miles away · Agbada, Kaftan, Wedding outfits · ⭐ 4.8 (23 reviews)"
 function tailorCardHtml(t, u) {
   const distance = t.distance_km != null ? `${Geo.formatDistance(t.distance_km, u)} away` : "";
   return `<a class="tailor-card" href="#/tailor/${encodeURIComponent(t.slug)}">
     <img class="tailor-logo" src="${escapeHtml(photoUrl(t.profile_image) || photoUrl(`logo:${initialsOf(t.business_name)}:1e2a44`))}" alt="" loading="lazy">
     <span class="tailor-card-text">
-      <b>${escapeHtml(t.business_name)}</b>
+      <span class="tailor-card-name"><b>${escapeHtml(t.business_name)}</b> ${verifiedBadge(t)}</span>
       <span class="meta">${[distance, escapeHtml(tailorAreaText(t))].filter(Boolean).join(" · ")}</span>
       <span class="meta">${escapeHtml((t.speciality_tags || []).join(", ") || "Tailoring")}</span>
       <span class="tailor-card-foot"><span class="gold">${tailorRatingText(t)}</span>
@@ -371,6 +405,7 @@ function screenTailorPage(slug) {
           <div class="gold">${tailorRatingText(d)}</div>
           <div class="meta">${country ? country.flag + " " : ""}${escapeHtml(tailorAreaText(d))}${km != null ? ` · <b>${Geo.formatDistance(km, u)} from ${s.mode === "gps" ? "you" : "your search"}</b>` : ""}</div>
           <div class="badges">
+            ${verifiedBadge(d, true)}
             ${d.delivery_available ? `<span class="pill">🚚 Delivery available</span>` : `<span class="pill muted-pill">Collection only</span>`}
             ${d.custom_orders ? `<span class="pill">✂️ Custom orders</span>` : `<span class="pill muted-pill">No custom orders right now</span>`}
           </div>
@@ -379,6 +414,7 @@ function screenTailorPage(slug) {
       ${canOrder ? `<button class="cta" id="request-quote" onclick="requestQuoteFrom('${d.id}')">Request a quote</button>
         <p class="meta centre">Choose your design, add style photos and measurements, pick a fabric, then send it to ${escapeHtml(d.business_name)}. Nothing to pay until you accept their quote.</p>`
         : `<div class="notice">${escapeHtml(d.business_name)} isn't taking custom orders on ${APP_NAME} right now.</div>`}
+      ${isVerifiedTailor(d) ? `<p class="meta verified-note">✓ ${APP_NAME} has checked ${escapeHtml(d.business_name)}'s ID and proof of address. Pay through ${APP_NAME} and your money is held safely until your outfit is delivered.</p>` : ""}
       ${d.description ? `<p class="tailor-about">${escapeHtml(d.description)}</p>` : ""}
       ${(d.speciality_tags || []).length ? `<div><b>Specialities</b><div class="spec-tags">${d.speciality_tags.map(t => `<span class="pill">${escapeHtml(t)}</span>`).join("")}</div></div>` : ""}
       ${(d.portfolio || []).length ? `<div><b>Portfolio</b><div class="portfolio-grid">${d.portfolio.map((p, i) => `

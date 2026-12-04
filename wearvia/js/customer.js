@@ -259,6 +259,7 @@ function screenHome() {
           <button onclick="go('market')">Fabrics</button>
           <button onclick="go('rtw')">Ready-made</button>
           <button onclick="go('tailors')">Tailors</button>
+          <button onclick="openStyleIdeas()">Style ideas</button>
         </nav>
 
         <section class="nh-section">
@@ -291,6 +292,8 @@ function screenHome() {
       ` : ""}
 
       <div class="nh-wrap">
+        ${homeStyleIdeasHtml()}
+
         ${fabrics.length ? `
         <section class="nh-section">
           <div class="nh-section-head"><h2>Fabrics</h2><button class="nh-more" onclick="go('market')">Browse all →</button></div>
@@ -511,10 +514,28 @@ function approveConcept() {
 // Measurements are saved in inches; the customer types and sees them in inches or centimetres
 function measurementRows(values, unit) {
   const cm = unit === "cm";
-  return MEASUREMENT_FIELDS.map(f => `
-    <label class="mrow"><span>${f.label}${f.required ? "" : ' <small class="fl">(optional)</small>'}</span>
+  const row = f => `
+    <label class="mrow"><span>${f.label}${f.required || f.extra ? "" : ' <small class="fl">(optional)</small>'}<small class="mtip">${escapeHtml(f.tip || "")}</small></span>
       <span><input name="${f.key}" type="number" inputmode="decimal" min="${cm ? 2 : 1}" max="${cm ? 300 : 120}" step="${cm ? 0.5 : 0.25}" value="${values && values[f.key] != null ? bodyValue(values[f.key], unit) : ""}" ${f.required ? "required" : ""}> <span class="unit-word">${cm ? "cm" : "in"}</span></span>
-    </label>`).join("");
+    </label>`;
+  const extrasFilled = values && MEASUREMENT_EXTRA_KEYS.some(k => values[k] != null);
+  return `
+    <button type="button" class="optbtn mtips-btn" aria-pressed="false" onclick="toggleMeasureTips(this)">📏 How to measure</button>
+    <div class="notice mtip-all">${escapeHtml(MEASURING_TIPS)}</div>
+    ${MEASUREMENT_FIELDS.filter(f => !f.extra).map(row).join("")}
+    <details class="more-measure" ${extrasFilled ? "open" : ""}>
+      <summary>More measurements <small class="fl">(optional — for a closer fit)</small></summary>
+      ${MEASUREMENT_GROUPS.map(g => `<div class="measure-group"><b>${escapeHtml(g)}</b>${MEASUREMENT_FIELDS.filter(f => f.extra && f.group === g).map(row).join("")}</div>`).join("")}
+    </details>`;
+}
+
+// Shows or hides the "how to measure" line under every measurement
+function toggleMeasureTips(button) {
+  const form = button.closest("form");
+  const on = !form.classList.contains("show-tips");
+  form.classList.toggle("show-tips", on);
+  button.setAttribute("aria-pressed", String(on));
+  button.classList.toggle("sel", on);
 }
 
 // The unit the customer measures in: their profile's, or (before they have one) this device's
@@ -544,8 +565,12 @@ function switchBodyUnit(unit, formId) {
   saveData();
   renderAll();
   const again = document.getElementById(formId);
-  if (again) MEASUREMENT_FIELDS.forEach(f => { again[f.key].value = typed[f.key] == null ? "" : bodyValue(typed[f.key], unit); });
+  if (again) {
+    MEASUREMENT_FIELDS.forEach(f => { again[f.key].value = typed[f.key] == null ? "" : bodyValue(typed[f.key], unit); });
+    openFilledExtras(again);
+  }
 }
+
 
 function screenMeasurements() {
   const customer = currentCustomer();
@@ -573,6 +598,7 @@ function copyProfile(profileId) {
   const profile = findProfile(profileId);
   const form = document.querySelector("form[id$=measure-form]");
   MEASUREMENT_FIELDS.forEach(f => { if (profile[f.key] != null) form[f.key].value = bodyValue(profile[f.key], form.dataset.unit); });
+  openFilledExtras(form);
 }
 
 // What was typed, in inches (how measurements are saved)
@@ -1830,6 +1856,7 @@ const CUSTOMER_SCREENS = {
   designer: screenDesigner,
   tailors: screenTailors,
   tailor: screenTailorPage,
+  styles: screenStyleIdeas,
   rtw: screenRtw,
   rtwItem: screenRtwItem,
   profile: screenProfile,
