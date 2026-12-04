@@ -59,8 +59,8 @@ function renderCustomerDetail(customerId) {
       <div class="card">
         <h2>Measurement profiles <small class="muted">in ${unit === "cm" ? "centimetres" : "inches"}, as the customer measures</small></h2>
         ${profiles.length ? `<div class="table-wrap"><table>
-          <thead><tr><th>Year</th>${MEASUREMENT_FIELDS.map(f => `<th>${f.label}</th>`).join("")}</tr></thead>
-          <tbody>${profiles.map(p => `<tr><td><b>${escapeHtml(p.label)}</b></td>${MEASUREMENT_FIELDS.map(f => `<td class="nowrap" title="${escapeHtml(bodyBoth(p[f.key], unit))}">${bodyText(p[f.key], unit)}</td>`).join("")}</tr>`).join("")}</tbody>
+          <thead><tr><th>Year</th>${measurementFieldsShown(profiles).map(f => `<th>${f.label}</th>`).join("")}</tr></thead>
+          <tbody>${profiles.map(p => `<tr><td><b>${escapeHtml(p.label)}</b></td>${measurementFieldsShown(profiles).map(f => `<td class="nowrap" title="${escapeHtml(bodyBoth(p[f.key], unit))}">${bodyText(p[f.key], unit)}</td>`).join("")}</tr>`).join("")}</tbody>
         </table></div>` : "<p class='empty'>No measurements saved.</p>"}
         <p><button class="small" onclick="openMeasurementsFor('${c.id}')">Edit measurements →</button></p>
       </div>

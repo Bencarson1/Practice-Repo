@@ -189,7 +189,7 @@ const Cloud = (() => {
   // ---- Browsing tailors without an account ----
   // Anyone can find tailors and open their pages. Everything else needs signing in.
 
-  const GUEST_SCREENS = ["home", "tailors", "tailor", "rtw", "rtwItem"];
+  const GUEST_SCREENS = ["home", "tailors", "tailor", "styles", "rtw", "rtwItem"];
 
   function isGuest() { return state.live && !state.me; }
 
@@ -240,6 +240,21 @@ const Cloud = (() => {
   // A date column stays as it is; a timestamp becomes the date in this device's time zone
   const day = value => !value ? null : /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? String(value) : localDay(value);
   const num = value => value == null || value === "" ? null : Number(value);
+
+  // The extra measurements (head, thigh, inside leg …) live together in one
+  // jsonb column, measurement_profiles.extra_measurements (measurements-plus.sql).
+  let extraMeasurementsColumn = false;   // seen on a loaded row, so it's safe to send null
+  function extraMeasurementsFrom(json) {
+    const out = {};
+    MEASUREMENT_EXTRA_KEYS.forEach(k => { out[k] = json && json[k] != null ? num(json[k]) : null; });
+    return out;
+  }
+  function extraMeasurementsRow(profile) {
+    const extras = {};
+    MEASUREMENT_EXTRA_KEYS.forEach(k => { if (profile[k] != null && profile[k] !== "") extras[k] = Number(profile[k]); });
+    if (Object.keys(extras).length) return { extra_measurements: extras };
+    return extraMeasurementsColumn ? { extra_measurements: null } : {};
+  }
 
   const STYLE = "style-photos", FABRIC_PHOTOS = "fabric-photos", LOGOS = "seller-logos", CHAT = "chat-photos", DESIGNER_PHOTOS = "designer-photos",
         SELLER_FILES = "seller-files", HOMEPAGE_IMAGES = "homepage-images", VERIFICATION_FILES = "verification-files";
@@ -400,6 +415,7 @@ const Cloud = (() => {
   function buildDb(r, previous) {
     const numberOf = new Map(r.orders.map(o => [o.id, o.order_number || "NT-" + o.id.slice(0, 6)]));
     const sendTo = new Map((r.seller_deliveries || []).map(x => [x.line_id, x]));
+    if (r.measurement_profiles.some(p => "extra_measurements" in p)) extraMeasurementsColumn = true;
     const full = new Map(r.my_designers.map(d => [d.id, d]));
     const publicRows = new Map(r.designers.map(d => [d.id, d]));
     r.my_designers.forEach(d => { if (!publicRows.has(d.id)) publicRows.set(d.id, d); });
@@ -452,7 +468,8 @@ const Cloud = (() => {
         measurement_profiles: r.measurement_profiles.filter(p => p.customer_id === c.id).map(p => ({
           id: p.id, label: p.label || thisYear(), chest: num(p.chest), waist: num(p.waist), shoulder: num(p.shoulder),
           sleeve: num(p.sleeve), trouser_length: num(p.trouser_length), neck: num(p.neck), hips: num(p.hip),
-          length: num(p.garment_length), updated: day(p.updated_at || p.created_at)
+          length: num(p.garment_length), updated: day(p.updated_at || p.created_at),
+          ...extraMeasurementsFrom(p.extra_measurements)
         }))
       })),
 
@@ -916,7 +933,8 @@ const Cloud = (() => {
         measurement_unit: c.measurement_unit || null })) },
     { table: "measurement_profiles", rows: d => d.customers.flatMap(c => c.measurement_profiles.map(p => ({
         id: p.id, customer_id: c.id, label: p.label, chest: p.chest, waist: p.waist, shoulder: p.shoulder, sleeve: p.sleeve,
-        trouser_length: p.trouser_length, neck: p.neck, hip: p.hips, garment_length: p.length }))) },
+        trouser_length: p.trouser_length, neck: p.neck, hip: p.hips, garment_length: p.length,
+        ...extraMeasurementsRow(p) }))) },
     { table: "tailors", rows: d => d.staff.map(s => ({ id: s.id, designer_id: s.designer_id || bizDesignerId(), name: s.name, role: s.role, phone: s.phone || "" })) },
     { table: "wedding_orders", rows: d => d.wedding_orders.map(w => ({ id: w.id, designer_id: w.designer_id || bizDesignerId(), event_name: w.event_name, event_date: w.event_date })) },
     { table: "wedding_order_members", rows: d => d.wedding_orders.flatMap(w => w.members.map(m => ({
@@ -1562,6 +1580,34 @@ const Cloud = (() => {
     return d;
   }
 
+  // The approved tailors who sent their ID and proof of address (the "ID verified" badge)
+  async function verifiedTailorIds() {
+    const { data, error } = await publicClient().rpc("wearvia_verified_tailor_ids");
+    if (error) {
+      if (/does not exist|PGRST202/i.test(error.message || "")) return [];   // fit-trust-gallery.sql not run yet
+      throw new Error(friendly(error));
+    }
+    return (data || []).map(row => typeof row === "string" ? row : row.wearvia_verified_tailor_ids || row.id).filter(Boolean);
+  }
+
+  // Style ideas: every approved tailor's portfolio photos, newest first
+  async function styleGallery(p) {
+    const { data, error } = await publicClient().rpc("wearvia_style_gallery", {
+      p_speciality: p.speciality || null, p_country: p.country || null, p_limit: p.limit || 30, p_offset: p.offset || 0 });
+    if (error) {
+      if (/does not exist|PGRST202/i.test(error.message || "")) return { rows: [], total: 0 };
+      throw new Error(friendly(error));
+    }
+    const rows = (data || []).map(r => ({
+      id: r.id, image: r.image_url, title: r.title || "", category: r.outfit_category || "",
+      tailor: { id: r.designer_id, slug: r.slug, business_name: r.business_name, profile_image: r.profile_image_url,
+                city: r.city || "", country_code: r.country_code, speciality_tags: r.speciality_tags || [],
+                custom_orders: r.custom_orders !== false, rating: num(r.rating), review_count: Number(r.review_count) || 0,
+                admin_status: "approved", verified: !!r.verified }
+    }));
+    return { rows, total: data && data.length ? Number(data[0].total_count) : 0 };
+  }
+
   // Keeps a tailor from a search or a page so the order flow can use it
   function remember(d) {
     if (!db) return;
@@ -1618,6 +1664,6 @@ const Cloud = (() => {
     loadTeamLogins, addTeamLogin, removeTeamLogin,
     registerDesigner, acceptTailorTerms, setDeliveryAddress, saveDesignerProfile, saveDesignerVerification,
     payoutStatus, startPayoutOnboarding, addPortfolioItem, removePortfolioItem, setDesignerStatus, reviewSeller, resubmitSeller, addSpeciality,
-    saveCustomerNotes, searchTailors, tailorPage, ensurePrices, loadPublicLists, convertPriceList, saveHomepageSettings
+    saveCustomerNotes, searchTailors, tailorPage, verifiedTailorIds, styleGallery, ensurePrices, loadPublicLists, convertPriceList, saveHomepageSettings
   };
 })();

@@ -130,16 +130,61 @@ const PAYMENT_STATUS_LABELS = { awaiting_confirmation: "Awaiting confirmation", 
 const DELIVERY_STATUSES = ["Order ready", "Picked up", "In transit", "Out for delivery", "Delivered"];
 
 // Measurements are in inches. The first six are the ones the spec requires.
+// The first eight have their own database columns; the "extra" ones are kept
+// together in measurement_profiles.extra_measurements (supabase/measurements-plus.sql).
+// Each has a short "how to measure" tip the customer can show.
 const MEASUREMENT_FIELDS = [
-  { key: "chest", label: "Chest / Bust", required: true },
-  { key: "waist", label: "Waist", required: true },
-  { key: "shoulder", label: "Shoulder", required: true },
-  { key: "sleeve", label: "Sleeve", required: true },
-  { key: "trouser_length", label: "Trouser length", required: true },
-  { key: "neck", label: "Neck", required: true },
-  { key: "hips", label: "Hips" },
-  { key: "length", label: "Top / dress length" }
+  { key: "chest", label: "Chest / Bust", required: true, tip: "Round the fullest part of the chest or bust, under the arms. Keep the tape level." },
+  { key: "waist", label: "Waist", required: true, tip: "Round your natural waist — the narrowest part, just above the belly button." },
+  { key: "shoulder", label: "Shoulder", required: true, tip: "Across the back, from the edge of one shoulder to the edge of the other." },
+  { key: "sleeve", label: "Sleeve", required: true, tip: "From the edge of the shoulder, down the outside of the arm, to the wrist." },
+  { key: "trouser_length", label: "Trouser length", required: true, tip: "Down the outside of the leg, from the waist to the ankle (or where you want trousers to end)." },
+  { key: "neck", label: "Neck", required: true, tip: "Round the base of the neck, where a collar sits. Leave room for one finger." },
+  { key: "hips", label: "Hips", tip: "Round the fullest part of the hips and bottom, with your feet together." },
+  { key: "length", label: "Top / dress length", tip: "From the highest point of the shoulder, down the front, to where the top or dress should end." },
+
+  { key: "head", label: "Head (cap / gele)", extra: true, group: "Top", tip: "Round the head, across the forehead and just above the ears." },
+  { key: "under_bust", label: "Under bust", extra: true, group: "Top", tip: "Round the ribcage, just under the bust." },
+  { key: "bust_point", label: "Shoulder to bust point", extra: true, group: "Top", tip: "From the highest point of the shoulder down to the fullest point of the bust." },
+  { key: "front_length", label: "Front length (shoulder to waist)", extra: true, group: "Top", tip: "From the highest point of the shoulder, down the front, to the waist." },
+  { key: "back_length", label: "Back length (neck to waist)", extra: true, group: "Top", tip: "From the bone at the back of the neck, down the spine, to the waist." },
+  { key: "across_back", label: "Across back", extra: true, group: "Top", tip: "Across the back, armpit to armpit, about halfway between the neck and the waist." },
+  { key: "across_front", label: "Across chest", extra: true, group: "Top", tip: "Across the front, armpit to armpit, above the bust." },
+
+  { key: "armhole", label: "Armhole", extra: true, group: "Arms", tip: "Round the top of the arm, through the armpit and over the shoulder." },
+  { key: "bicep", label: "Upper arm (bicep)", extra: true, group: "Arms", tip: "Round the fullest part of the upper arm, with the arm relaxed." },
+  { key: "elbow", label: "Elbow", extra: true, group: "Arms", tip: "Round the elbow with the arm slightly bent." },
+  { key: "wrist", label: "Wrist", extra: true, group: "Arms", tip: "Round the wrist bone. Leave room for one finger." },
+  { key: "short_sleeve", label: "Short sleeve length", extra: true, group: "Arms", tip: "From the edge of the shoulder down to where a short sleeve should end." },
+  { key: "agbada_width", label: "Arm span (agbada / kaftan)", extra: true, group: "Arms", tip: "Arms straight out to the sides: from one wrist, across the back, to the other wrist." },
+
+  { key: "thigh", label: "Thigh", extra: true, group: "Trousers & skirts", tip: "Round the fullest part of one thigh, just below the crotch." },
+  { key: "knee", label: "Knee", extra: true, group: "Trousers & skirts", tip: "Round the knee, with the leg straight." },
+  { key: "calf", label: "Calf", extra: true, group: "Trousers & skirts", tip: "Round the fullest part of the calf." },
+  { key: "ankle", label: "Trouser bottom (ankle)", extra: true, group: "Trousers & skirts", tip: "Round the ankle, or how wide you want the trouser opening." },
+  { key: "inseam", label: "Inside leg", extra: true, group: "Trousers & skirts", tip: "Down the inside of the leg, from the crotch to the ankle." },
+  { key: "rise", label: "Crotch depth (rise)", extra: true, group: "Trousers & skirts", tip: "Sitting on a flat chair: from the waist, down the side, to the seat of the chair." },
+  { key: "skirt_length", label: "Skirt length", extra: true, group: "Trousers & skirts", tip: "From the waist down to where the skirt should end." },
+
+  { key: "full_length", label: "Full length (shoulder to floor)", extra: true, group: "Full body", tip: "From the highest point of the shoulder down to the floor, without shoes. For gowns, kaftans and agbada." },
+  { key: "height", label: "Height", extra: true, group: "Full body", tip: "Standing straight against a wall, without shoes." }
 ];
+// The ones with their own database column, and the extras kept together
+const MEASUREMENT_EXTRA_KEYS = MEASUREMENT_FIELDS.filter(f => f.extra).map(f => f.key);
+const MEASUREMENT_GROUPS = [...new Set(MEASUREMENT_FIELDS.filter(f => f.extra).map(f => f.group))];
+const MEASURING_TIPS = "Use a soft tape measure over light clothing. Keep the tape snug but not tight, stand straight and breathe normally. It's easier with someone to help.";
+
+// Opens "More measurements" on a form when one of them has something in it
+function openFilledExtras(form) {
+  const more = form && form.querySelector(".more-measure");
+  if (more && MEASUREMENT_EXTRA_KEYS.some(k => form[k] && form[k].value !== "")) more.open = true;
+}
+
+// The fields to show for some saved profiles: every main one, and the extras that have a value
+function measurementFieldsShown(profiles) {
+  const list = (profiles || []).filter(Boolean);
+  return MEASUREMENT_FIELDS.filter(f => !f.extra || list.some(p => p[f.key] != null && p[f.key] !== ""));
+}
 
 // ---- Small helper functions used by every section ----
 
@@ -322,7 +367,7 @@ function buildSampleData() {
         ] },
       { id: "C2", name: "Tunde Balogun", email: "tunde@example.com", phone: "07700 900102", created_at: "2025-06-02", notes: "Slim-fit trousers",
         measurement_profiles: [
-          { id: "M3", label: thisYear(), chest: 42, waist: 36, shoulder: 18.5, sleeve: 25.5, trouser_length: 41, neck: 16, hips: 41, length: 30, updated: addDays(-16) }
+          { id: "M3", label: thisYear(), chest: 42, waist: 36, shoulder: 18.5, sleeve: 25.5, trouser_length: 41, neck: 16, hips: 41, length: 30, head: 22.5, bicep: 13.5, thigh: 24, inseam: 31, full_length: 58, height: 70, updated: addDays(-16) }
         ] },
       { id: "C3", name: "Grace Mensah", email: "grace@example.com", phone: "07700 900103", created_at: "2025-11-20", notes: "",
         measurement_profiles: [

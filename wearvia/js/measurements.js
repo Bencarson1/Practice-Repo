@@ -20,6 +20,7 @@ function setBizMeasureUnit(unit) {
   const again = document.getElementById("measure-form");
   if (again) {
     MEASUREMENT_FIELDS.forEach(f => { again[f.key].value = typed[f.key] == null ? "" : bodyValue(typed[f.key], unit); });
+    openFilledExtras(again);
     if (kept) { again.customer.value = kept.customer; again.notes.value = kept.notes; }
   }
 }
@@ -27,10 +28,15 @@ function setBizMeasureUnit(unit) {
 function renderMeasurements() {
   const unit = bizBodyUnit();
   const cm = unit === "cm";
-  const inputs = MEASUREMENT_FIELDS.map(field => `
-    <label>${field.label} (${cm ? "cm" : "in"})
+  const input = field => `
+    <label title="${escapeHtml(field.tip || "")}">${field.label} (${cm ? "cm" : "in"})
       <input name="${field.key}" type="number" min="${cm ? 2 : 1}" max="${cm ? 300 : 120}" step="${cm ? 0.5 : 0.25}" ${field.required ? "required" : ""}>
-    </label>`).join("");
+    </label>`;
+  const inputs = MEASUREMENT_FIELDS.filter(f => !f.extra).map(input).join("") + `
+    <details class="more-measure wide">
+      <summary>More measurements <small class="muted">(optional)</small></summary>
+      ${MEASUREMENT_GROUPS.map(g => `<div class="measure-group"><b>${escapeHtml(g)}</b><div class="form-grid">${MEASUREMENT_FIELDS.filter(f => f.extra && f.group === g).map(input).join("")}</div></div>`).join("")}
+    </details>`;
 
   // One card per customer that has measurements saved
   const cards = bizCustomers().filter(c => c.measurement_profiles.length).map(customer => {
@@ -45,7 +51,7 @@ function renderMeasurements() {
           </div>
           <button class="small" onclick="editMeasurements('${customer.id}')">Edit</button>
         </div>
-        <div class="measure-list">${MEASUREMENT_FIELDS.map(f => `<div><span>${f.label}</span><strong>${bodyBoth(m[f.key], customerBodyUnit(customer))}</strong></div>`).join("")}</div>
+        <div class="measure-list">${measurementFieldsShown([m]).map(f => `<div><span>${f.label}</span><strong>${bodyBoth(m[f.key], customerBodyUnit(customer))}</strong></div>`).join("")}</div>
         ${customerNotes(customer.id) ? `<p class="notes">${escapeHtml(customerNotes(customer.id))}</p>` : ""}
         ${customer.measurement_profiles.length > 1 ? `<p class="muted small-text">Profiles on file: ${escapeHtml(years)}</p>` : ""}
       </div>`;
@@ -102,5 +108,6 @@ function editMeasurements(customerId) {
   form.phone.value = String(customer.phone || "").replace(countryPhoneCode(code), "").trim();
   form.notes.value = customerNotes(customer.id);
   MEASUREMENT_FIELDS.forEach(field => { form[field.key].value = m && m[field.key] != null ? bodyValue(m[field.key], form.dataset.unit) : ""; });
+  openFilledExtras(form);
   form.scrollIntoView({ behavior: "smooth" });
 }

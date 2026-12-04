@@ -3126,3 +3126,35 @@ tr.clickable:hover td {
 .radio-row { display: flex; gap: 10px; align-items: flex-start; font-weight: normal; line-height: 1.4; }
 .radio-row input { margin-top: 3px; flex: none; width: auto; }
 .captcha { margin: 6px 0 2px; min-height: 0; }
+
+/* ---- The full measurement set: "How to measure" tips and "More measurements" ---- */
+.mrow .mtip { display: none; font-size: 11.5px; color: var(--muted); font-weight: 400; margin-top: 2px; line-height: 1.35; }
+form.show-tips .mrow .mtip { display: block; }
+.mtip-all { display: none; }
+form.show-tips .mtip-all { display: block; margin-bottom: 6px; }
+.mtips-btn { margin-bottom: 8px; }
+.more-measure { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: #fff; }
+.more-measure > summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.more-measure[open] > summary { margin-bottom: 6px; }
+.measure-group { margin-top: 8px; }
+.measure-group > b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 6px 0 2px; }
+.form-grid .more-measure.wide, .form-grid > .wide { grid-column: 1 / -1; }
+
+/* ---- "ID verified" badge ---- */
+.verified-pill { background: #e3f1e8; color: #1f6b43; }
+.tailor-card-name .verified-pill { margin-left: 4px; vertical-align: 1px; font-size: 10.5px; padding: 2px 7px; }
+.verified-note { background: #eef7f1; border: 1px solid #cfe6d8; border-radius: 10px; padding: 8px 10px; color: #1f6b43; }
+
+/* ---- Style ideas ---- */
+.style-filters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+.style-filters .optbtn { flex: none; }
+.style-idea-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; }
+.style-idea { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+.style-idea-photo { border: none; padding: 0; background: #f4efe2; display: block; aspect-ratio: 4 / 5; width: 100%; }
+.style-idea-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.style-idea figcaption { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; flex: 1; }
+.style-idea-tailor { font-weight: 600; text-decoration: none; display: inline; }
+.style-idea .verified-pill { font-size: 10.5px; padding: 2px 7px; align-self: flex-start; }
+.style-idea .style-idea-cta { margin-top: auto; height: 40px; padding: 0 10px; font-size: 13.5px; justify-content: center; }
+.mrow > span:first-child { flex: 1; min-width: 0; padding-right: 10px; }
+.mrow > span:last-child { flex: none; white-space: nowrap; }

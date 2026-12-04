@@ -73,7 +73,7 @@ function measurementsCard(order) {
   const unit = customerBodyUnit(findCustomer(order.customer_id));
   return `<div class="card">
     <h2>Measurements ${profile ? `<small class="muted">${escapeHtml(profile.label)} profile · the customer measures in ${unit === "cm" ? "centimetres" : "inches"}</small>` : ""}</h2>
-    ${profile ? `<div class="measure-list">${MEASUREMENT_FIELDS.map(f => `<div><span>${f.label}</span><strong>${bodyBoth(profile[f.key], unit)}</strong></div>`).join("")}</div>`
+    ${profile ? `<div class="measure-list">${measurementFieldsShown([profile]).map(f => `<div><span>${f.label}</span><strong>${bodyBoth(profile[f.key], unit)}</strong></div>`).join("")}</div>`
       : `<p class="empty">No measurements yet. <a href="#/measurements">Add them</a>.</p>`}
   </div>`;
 }
