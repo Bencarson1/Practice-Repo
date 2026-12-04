@@ -171,6 +171,36 @@ function verifiedBadge(d, long) {
     : `<span class="pill verified-pill" title="ID verified by ${APP_NAME}">✓ Verified</span>`;
 }
 
+// ---- "Verified" badge for fabric sellers ----
+// Approved shops that sent their ID and proof of address
+// (wearvia_verified_seller_ids() in supabase/seller-badge.sql).
+let verifiedSellers = null, verifiedSellersLoading = false;
+
+function isVerifiedSeller(seller) {
+  if (!seller || (seller.admin_status && seller.admin_status !== "approved")) return false;
+  if (!Cloud.live) return !!(seller.verification_id && seller.verification_address);
+  if (!verifiedSellers) { loadVerifiedSellers(); return false; }
+  return verifiedSellers.has(seller.id);
+}
+
+function loadVerifiedSellers() {
+  if (verifiedSellersLoading) return;
+  verifiedSellersLoading = true;
+  Cloud.verifiedSellerIds()
+    .then(ids => { verifiedSellers = new Set(ids); })
+    .catch(() => { verifiedSellers = new Set(); })
+    .finally(() => {
+      if (["market", "fabric", "fabricView", "home"].includes(currentRoute().screen)) renderAll();
+    });
+}
+
+function sellerBadge(seller, long) {
+  if (!isVerifiedSeller(seller)) return "";
+  return long
+    ? `<span class="pill verified-pill" title="${APP_NAME} checked this seller's ID and proof of address">✓ ID verified</span>`
+    : `<span class="verified-tick" title="ID verified by ${APP_NAME}" aria-label="ID verified">✓</span>`;
+}
+
 // "Tailor A · 2.1 miles away · Agbada, Kaftan, Wedding outfits · ⭐ 4.8 (23 reviews)"
 function tailorCardHtml(t, u) {
   const distance = t.distance_km != null ? `${Geo.formatDistance(t.distance_km, u)} away` : "";

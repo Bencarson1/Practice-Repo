@@ -127,7 +127,7 @@ function fabricTile(fabric, selectedId) {
     </span>
     <span class="mname">${escapeHtml(fabric.name)}</span>
     <span class="mprice">${money(perUnit, fabricCurrency(fabric))}<small> / ${unitWord(unit)}</small>${approxMoney(perUnit, fabricCurrency(fabric))}</span>
-    <span class="mseller">${escapeHtml(seller ? seller.name : "Seller")}</span>
+    <span class="mseller">${escapeHtml(seller ? seller.name : "Seller")} ${sellerBadge(seller)}</span>
     <span class="mstock ${low ? "low" : ""}">${soldOut ? "Sold out" : `${lengthText(fabric.yards_available, unit)} left`}</span>
   </button>`;
 }
@@ -222,9 +222,10 @@ function screenFabricView(fabricId) {
         <div class="seller-card">
           <img class="logo" src="${sellerLogoUrl(seller)}" alt="">
           <div>
-            <div class="name">${escapeHtml(seller.name)}</div>
+            <div class="name">${escapeHtml(seller.name)} ${sellerBadge(seller, true)}</div>
             <div class="meta">${escapeHtml(seller.location)} · ${escapeHtml(sellerRatingText(seller))}</div>
             <div class="meta">Delivers to your tailor in ${escapeHtml(seller.delivery_estimate)}</div>
+            ${isVerifiedSeller(seller) ? `<div class="meta verified-line">✓ ${APP_NAME} has checked this seller's ID and proof of address.</div>` : ""}
           </div>
         </div>` : ""}
       ${others.length ? `
